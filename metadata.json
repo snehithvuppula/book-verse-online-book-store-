@@ -1,0 +1,8 @@
+{
+  "name": "WTMP (Word-To-My-Page)",
+  "description": "A next-generation literary ecosystem, 500+ book catalog, 3D personal library, 3D flip-book e-reader, global reading community, and AI mood concierge.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

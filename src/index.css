@@ -1,0 +1,126 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Playfair Display", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-parchment: #FAF6EE;
+  --color-espresso: #1E1B18;
+  --color-sage: #3A5A40;
+  --color-gold: #C59B27;
+  --color-obsidian: #050507;
+}
+
+/* Theme 1 (Default): Apple Health Crisp White */
+:root,
+[data-theme="apple-white"] {
+  --bg-primary: #FBFBFD;
+  --bg-card: #FFFFFF;
+  --bg-card-solid: #FFFFFF;
+  --bg-surface: #F2F2F7;
+  --text-primary: #1D1D1F;
+  --text-muted: #6E6E73;
+  --accent-primary: #10B981;
+  --accent-secondary: #2563EB;
+  --accent-ink: #FFFFFF;
+  --border-subtle: rgba(29, 29, 31, 0.1);
+  --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.03);
+  --header-bg: rgba(251, 251, 253, 0.88);
+}
+
+/* Theme 2: Obsidian Glass & Electric Violet */
+[data-theme="obsidian-violet"] {
+  --bg-primary: #09090B;
+  --bg-card: rgba(24, 24, 27, 0.78);
+  --bg-card-solid: #18181B;
+  --bg-surface: rgba(39, 39, 42, 0.72);
+  --text-primary: #F4F4F5;
+  --text-muted: #A1A1AA;
+  --accent-primary: #8B5CF6;
+  --accent-secondary: #F59E0B;
+  --accent-ink: #FFFFFF;
+  --border-subtle: rgba(244, 244, 245, 0.13);
+  --card-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  --header-bg: rgba(9, 9, 11, 0.84);
+}
+
+/* Theme 3: Warm Sand & Botanical Terracotta */
+[data-theme="warm-sand"] {
+  --bg-primary: #F5F2EB;
+  --bg-card: #FDFCFA;
+  --bg-card-solid: #FDFCFA;
+  --bg-surface: #ECE7DC;
+  --text-primary: #1C2526;
+  --text-muted: #556263;
+  --accent-primary: #C85A32;
+  --accent-secondary: #5C7457;
+  --accent-ink: #FDFCFA;
+  --border-subtle: rgba(28, 37, 38, 0.12);
+  --card-shadow: 0 4px 18px rgba(28, 37, 38, 0.05);
+  --header-bg: rgba(245, 242, 235, 0.90);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-serif);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom hairline scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 136, 0.28);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 136, 0.48);
+}
+
+/* 3D Flip-Book perspective utilities */
+.book-stage {
+  perspective: 2200px;
+}
+
+.book-leaf {
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.book-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.book-face-back {
+  transform: rotateY(180deg);
+}
+
+.paper-texture {
+  background-color: #F7F1E3;
+  background-image:
+    radial-gradient(rgba(30, 27, 24, 0.03) 1px, transparent 0),
+    linear-gradient(90deg, rgba(30, 27, 24, 0.04) 0%, rgba(255, 255, 255, 0) 8%, rgba(255, 255, 255, 0) 92%, rgba(30, 27, 24, 0.04) 100%);
+  background-size: 24px 24px, 100% 100%;
+}

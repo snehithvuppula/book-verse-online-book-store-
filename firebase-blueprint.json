@@ -1,0 +1,247 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe reader profile and gamified reading statistics.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "countryTag": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "favoriteGenre": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "xp": { "type": "integer" },
+        "pagesTurned": { "type": "integer" },
+        "pagesRead": { "type": "integer" },
+        "booksOwnedCount": { "type": "integer" },
+        "readingCapacity": { "type": "integer" },
+        "favoriteBookId": { "type": "string", "maxLength": 128 },
+        "favoriteBookTitle": { "type": "string", "maxLength": 200 },
+        "favoriteBookAuthor": { "type": "string", "maxLength": 140 },
+        "favoriteBookCover": { "type": "string", "maxLength": 500 },
+        "favoriteBookQuote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "xp", "pagesTurned", "booksOwnedCount", "readingCapacity", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document for user email and shipping details.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "shippingAddress": { "type": "string", "maxLength": 300 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "updatedAt"]
+    },
+    "RoleAssignment": {
+      "title": "RoleAssignment",
+      "description": "Admin or Staff privilege grant document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["admin", "staff"] },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "grantedBy", "createdAt"]
+    },
+    "CatalogBook": {
+      "title": "CatalogBook",
+      "description": "Dynamic catalog addition or inventory/sales record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "genre": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "year": { "type": "integer" },
+        "pages": { "type": "integer" },
+        "price": { "type": "number" },
+        "stock": { "type": "integer" },
+        "salesCount": { "type": "integer" },
+        "quote": { "type": "string", "maxLength": 500 },
+        "summary": { "type": "string", "maxLength": 1200 },
+        "coverUrl": { "type": "string", "maxLength": 500 },
+        "gutenbergId": { "type": "integer" },
+        "isPublicDomain": { "type": "boolean" },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "author", "genre", "year", "pages", "price", "stock", "salesCount", "createdAt", "updatedAt"]
+    },
+    "ShelfItem": {
+      "title": "ShelfItem",
+      "description": "Book on a user's 3D bookshelf, wishlist, pre-owned import, or e-book stash.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "genre": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "coverUrl": { "type": "string", "maxLength": 500 },
+        "quote": { "type": "string", "maxLength": 500 },
+        "status": {
+          "type": "string",
+          "enum": ["owned", "rented", "wishlist", "ebook_free", "ebook_premium", "owned_physical", "completed", "currently_reading"]
+        },
+        "isPreOwned": { "type": "boolean" },
+        "rating": { "type": "integer" },
+        "personalQuote": { "type": "string", "maxLength": 500 },
+        "source": { "type": "string", "maxLength": 40 },
+        "isbn": { "type": "string", "maxLength": 32 },
+        "gutenbergId": { "type": "integer" },
+        "currentPage": { "type": "integer" },
+        "totalPages": { "type": "integer" },
+        "bookmarks": { "type": "array" },
+        "rentalExpiresAt": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "bookId", "title", "author", "genre", "status", "currentPage", "totalPages", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Physical purchase or rental order with fulfillment tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "shippingAddress": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "bookTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "bookAuthor": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "coverUrl": { "type": "string", "maxLength": 500 },
+        "orderType": { "type": "string", "enum": ["purchase", "rental"] },
+        "status": { "type": "string", "enum": ["Ordered", "Packed", "Dispatched", "Delivered"] },
+        "totalAmount": { "type": "number" },
+        "rentalDays": { "type": "integer" },
+        "rentalExpiresAt": { "type": "string", "maxLength": 60 },
+        "repurchased": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "customerName", "shippingAddress", "bookId", "bookTitle", "orderType", "status", "totalAmount", "repurchased", "createdAt", "updatedAt"]
+    },
+    "MissingRequest": {
+      "title": "MissingRequest",
+      "description": "Customer-submitted request to add a missing book to WTMP.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requesterName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "genre": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "reason": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "requesterName", "title", "author", "genre", "status", "createdAt", "updatedAt"]
+    },
+    "CommunityMessage": {
+      "title": "CommunityMessage",
+      "description": "Real-time message in a global community channel with reply threading, emoji reactions, book cards, and shared Flex Cards.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channel": { "type": "string", "enum": ["global-lounge", "sci-fi-fantasy", "thriller-club", "classics-and-quotes"] },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "countryTag": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "countryFlag": { "type": "string", "maxLength": 16 },
+        "readerLevel": { "type": "string", "maxLength": 50 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "replyToId": { "type": "string", "maxLength": 128 },
+        "replyToAuthor": { "type": "string", "maxLength": 80 },
+        "replyToText": { "type": "string", "maxLength": 240 },
+        "recommendedBookId": { "type": "string", "maxLength": 128 },
+        "recommendedBookTitle": { "type": "string", "maxLength": 200 },
+        "recommendedBookAuthor": { "type": "string", "maxLength": 140 },
+        "recommendedBookCover": { "type": "string", "maxLength": 500 },
+        "hasFlexCard": { "type": "boolean" },
+        "flexTierTitle": { "type": "string", "maxLength": 60 },
+        "flexXp": { "type": "integer" },
+        "flexBooksCount": { "type": "integer" },
+        "flexPagesRead": { "type": "integer" },
+        "flexFavBookTitle": { "type": "string", "maxLength": 200 },
+        "flexFavBookAuthor": { "type": "string", "maxLength": 140 },
+        "flexFavBookCover": { "type": "string", "maxLength": 500 },
+        "flexFavBookQuote": { "type": "string", "maxLength": 500 },
+        "reactionsCount": { "type": "integer" },
+        "reactions": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "channel", "userId", "authorName", "countryTag", "text", "reactionsCount", "createdAt", "updatedAt"]
+    },
+    "CommunityPresence": {
+      "title": "CommunityPresence",
+      "description": "Live online reader presence and typing indicator state for community channels.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "countryTag": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "countryFlag": { "type": "string", "maxLength": 16 },
+        "readerLevel": { "type": "string", "maxLength": 50 },
+        "channel": { "type": "string", "enum": ["global-lounge", "sci-fi-fantasy", "thriller-club", "classics-and-quotes"] },
+        "typingChannel": { "type": "string", "maxLength": 40 },
+        "typingUntilMs": { "type": "integer" },
+        "lastActiveAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "countryTag", "channel", "typingChannel", "typingUntilMs", "lastActiveAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public reader profile and reading XP statistics."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII document containing email and shipping address."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/RoleAssignment" },
+      "description": "Admin authorization registry."
+    },
+    "/staff/{userId}": {
+      "schema": { "$ref": "#/entities/RoleAssignment" },
+      "description": "Staff operations authorization registry."
+    },
+    "/catalog_books/{bookId}": {
+      "schema": { "$ref": "#/entities/CatalogBook" },
+      "description": "Live catalog additions, inventory levels, and sales counters."
+    },
+    "/shelf_items/{itemId}": {
+      "schema": { "$ref": "#/entities/ShelfItem" },
+      "description": "Personal 3D bookshelf, wishlist, pre-owned imports, and e-book stash entries."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer purchase and rental orders with live fulfillment stages."
+    },
+    "/missing_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/MissingRequest" },
+      "description": "Customer requests for books missing from the catalog."
+    },
+    "/community_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/CommunityMessage" },
+      "description": "Global reading community messages, reply threads, emoji reactions, book cards, and shared Flex Cards."
+    },
+    "/community_presence/{userId}": {
+      "schema": { "$ref": "#/entities/CommunityPresence" },
+      "description": "Online reader roster and typing status indicators."
+    }
+  }
+}

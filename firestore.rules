@@ -1,0 +1,433 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'vuppulasnehith@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStaff() {
+      return isAdmin() || (
+        isSignedIn() && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+      );
+    }
+
+    // Connection test document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Entity Validators
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'xp', 'pagesTurned', 'booksOwnedCount', 'readingCapacity', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'countryTag', 'favoriteGenre',
+          'xp', 'pagesTurned', 'pagesRead', 'booksOwnedCount', 'readingCapacity',
+          'favoriteBookId', 'favoriteBookTitle', 'favoriteBookAuthor', 'favoriteBookCover', 'favoriteBookQuote',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('countryTag' in data) || (data.countryTag is string && data.countryTag.size() >= 2 && data.countryTag.size() <= 40)) &&
+        (!('favoriteGenre' in data) || (data.favoriteGenre is string && data.favoriteGenre.size() >= 1 && data.favoriteGenre.size() <= 60)) &&
+        data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+        data.pagesTurned is int && data.pagesTurned >= 0 && data.pagesTurned <= 10000000 &&
+        (!('pagesRead' in data) || (data.pagesRead is int && data.pagesRead >= 0 && data.pagesRead <= 10000000)) &&
+        data.booksOwnedCount is int && data.booksOwnedCount >= 0 && data.booksOwnedCount <= 10000 &&
+        data.readingCapacity is int && data.readingCapacity >= 0 && data.readingCapacity <= 10000 &&
+        (!('favoriteBookId' in data) || (data.favoriteBookId is string && data.favoriteBookId.size() <= 128)) &&
+        (!('favoriteBookTitle' in data) || (data.favoriteBookTitle is string && data.favoriteBookTitle.size() <= 200)) &&
+        (!('favoriteBookAuthor' in data) || (data.favoriteBookAuthor is string && data.favoriteBookAuthor.size() <= 140)) &&
+        (!('favoriteBookCover' in data) || (data.favoriteBookCover is string && data.favoriteBookCover.size() <= 500)) &&
+        (!('favoriteBookQuote' in data) || (data.favoriteBookQuote is string && data.favoriteBookQuote.size() <= 500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'shippingAddress', 'phone', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        (!('shippingAddress' in data) || (data.shippingAddress is string && data.shippingAddress.size() <= 300)) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRoleDoc(data, userId, expectedRole) {
+      return data.keys().hasAll(['uid', 'role', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'role', 'grantedBy', 'createdAt']) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        data.role == expectedRole &&
+        data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCatalogBook(data, bookId) {
+      return data.keys().hasAll(['id', 'title', 'author', 'genre', 'year', 'pages', 'price', 'stock', 'salesCount', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'title', 'author', 'genre', 'year', 'pages', 'price', 'stock', 'salesCount', 'quote', 'summary', 'coverUrl', 'gutenbergId', 'isPublicDomain', 'addedBy', 'createdAt', 'updatedAt']) &&
+        data.id is string && data.id == bookId && isValidId(data.id) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 140 &&
+        data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 60 &&
+        data.year is int && data.year >= -3000 && data.year <= 2100 &&
+        data.pages is int && data.pages >= 1 && data.pages <= 20000 &&
+        data.price is number && data.price >= 0 && data.price <= 5000 &&
+        data.stock is int && data.stock >= 0 && data.stock <= 100000 &&
+        data.salesCount is int && data.salesCount >= 0 && data.salesCount <= 10000000 &&
+        (!('quote' in data) || (data.quote is string && data.quote.size() <= 500)) &&
+        (!('summary' in data) || (data.summary is string && data.summary.size() <= 1200)) &&
+        (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 500)) &&
+        (!('gutenbergId' in data) || (data.gutenbergId is int && data.gutenbergId >= 0)) &&
+        (!('isPublicDomain' in data) || data.isPublicDomain is bool) &&
+        (!('addedBy' in data) || (data.addedBy is string && data.addedBy.size() <= 128)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidShelfItem(data, itemId) {
+      return data.keys().hasAll(['id', 'userId', 'bookId', 'title', 'author', 'genre', 'status', 'currentPage', 'totalPages', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'bookId', 'title', 'author', 'genre', 'coverUrl', 'quote',
+          'status', 'isPreOwned', 'rating', 'personalQuote', 'source', 'isbn',
+          'gutenbergId', 'currentPage', 'totalPages', 'bookmarks', 'rentalExpiresAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == itemId && isValidId(data.id) &&
+        data.userId is string && isValidId(data.userId) &&
+        data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 140 &&
+        data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 60 &&
+        (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 500)) &&
+        (!('quote' in data) || (data.quote is string && data.quote.size() <= 500)) &&
+        data.status in ['owned', 'rented', 'wishlist', 'ebook_free', 'ebook_premium', 'owned_physical', 'completed', 'currently_reading'] &&
+        (!('isPreOwned' in data) || data.isPreOwned is bool) &&
+        (!('rating' in data) || (data.rating is int && data.rating >= 0 && data.rating <= 5)) &&
+        (!('personalQuote' in data) || (data.personalQuote is string && data.personalQuote.size() <= 500)) &&
+        (!('source' in data) || (data.source is string && data.source.size() <= 40)) &&
+        (!('isbn' in data) || (data.isbn is string && data.isbn.size() <= 32)) &&
+        (!('gutenbergId' in data) || (data.gutenbergId is int && data.gutenbergId >= 0)) &&
+        data.currentPage is int && data.currentPage >= 1 && data.currentPage <= 20000 &&
+        data.totalPages is int && data.totalPages >= 1 && data.totalPages <= 20000 &&
+        (!('bookmarks' in data) || (data.bookmarks is list && data.bookmarks.size() <= 50 && (data.bookmarks.size() == 0 || data.bookmarks[0] is int))) &&
+        (!('rentalExpiresAt' in data) || (data.rentalExpiresAt is string && data.rentalExpiresAt.size() <= 60)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll(['id', 'userId', 'customerName', 'shippingAddress', 'bookId', 'bookTitle', 'orderType', 'status', 'totalAmount', 'repurchased', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'userId', 'customerName', 'shippingAddress', 'bookId', 'bookTitle', 'bookAuthor', 'coverUrl', 'orderType', 'status', 'totalAmount', 'rentalDays', 'rentalExpiresAt', 'repurchased', 'createdAt', 'updatedAt']) &&
+        data.id is string && data.id == orderId && isValidId(data.id) &&
+        data.userId is string && isValidId(data.userId) &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        data.shippingAddress is string && data.shippingAddress.size() >= 3 && data.shippingAddress.size() <= 300 &&
+        data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 128 &&
+        data.bookTitle is string && data.bookTitle.size() >= 1 && data.bookTitle.size() <= 200 &&
+        (!('bookAuthor' in data) || (data.bookAuthor is string && data.bookAuthor.size() <= 140)) &&
+        (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 500)) &&
+        data.orderType in ['purchase', 'rental'] &&
+        data.status in ['Ordered', 'Packed', 'Dispatched', 'Delivered'] &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 10000 &&
+        (!('rentalDays' in data) || (data.rentalDays is int && data.rentalDays >= 0 && data.rentalDays <= 365)) &&
+        (!('rentalExpiresAt' in data) || (data.rentalExpiresAt is string && data.rentalExpiresAt.size() <= 60)) &&
+        data.repurchased is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMissingRequest(data, requestId) {
+      return data.keys().hasAll(['id', 'userId', 'requesterName', 'title', 'author', 'genre', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'userId', 'requesterName', 'title', 'author', 'genre', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+        data.id is string && data.id == requestId && isValidId(data.id) &&
+        data.userId is string && isValidId(data.userId) &&
+        data.requesterName is string && data.requesterName.size() >= 1 && data.requesterName.size() <= 80 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 140 &&
+        data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 60 &&
+        (!('reason' in data) || (data.reason is string && data.reason.size() <= 500)) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReactionsMap(r) {
+      return r is map &&
+        r.keys().hasAll(['heart', 'fire', 'book', 'mindblown']) &&
+        r.keys().hasOnly(['heart', 'fire', 'book', 'mindblown']) &&
+        r.heart is int && r.heart >= 0 && r.heart <= 1000000 &&
+        r.fire is int && r.fire >= 0 && r.fire <= 1000000 &&
+        r.book is int && r.book >= 0 && r.book <= 1000000 &&
+        r.mindblown is int && r.mindblown >= 0 && r.mindblown <= 1000000;
+    }
+
+    function isValidCommunityMessage(data, messageId) {
+      return data.keys().hasAll(['id', 'channel', 'userId', 'authorName', 'countryTag', 'text', 'reactionsCount', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'channel', 'userId', 'authorName', 'countryTag', 'countryFlag', 'readerLevel', 'text',
+          'replyToId', 'replyToAuthor', 'replyToText',
+          'recommendedBookId', 'recommendedBookTitle', 'recommendedBookAuthor', 'recommendedBookCover',
+          'hasFlexCard', 'flexTierTitle', 'flexXp', 'flexBooksCount', 'flexPagesRead',
+          'flexFavBookTitle', 'flexFavBookAuthor', 'flexFavBookCover', 'flexFavBookQuote',
+          'reactionsCount', 'reactions', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == messageId && isValidId(data.id) &&
+        data.channel in ['global-lounge', 'sci-fi-fantasy', 'thriller-club', 'classics-and-quotes'] &&
+        data.userId is string && isValidId(data.userId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        data.countryTag is string && data.countryTag.size() >= 2 && data.countryTag.size() <= 40 &&
+        (!('countryFlag' in data) || (data.countryFlag is string && data.countryFlag.size() <= 16)) &&
+        (!('readerLevel' in data) || (data.readerLevel is string && data.readerLevel.size() <= 50)) &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 800 &&
+        (!('replyToId' in data) || (data.replyToId is string && data.replyToId.size() <= 128)) &&
+        (!('replyToAuthor' in data) || (data.replyToAuthor is string && data.replyToAuthor.size() <= 80)) &&
+        (!('replyToText' in data) || (data.replyToText is string && data.replyToText.size() <= 240)) &&
+        (!('recommendedBookId' in data) || (data.recommendedBookId is string && data.recommendedBookId.size() <= 128)) &&
+        (!('recommendedBookTitle' in data) || (data.recommendedBookTitle is string && data.recommendedBookTitle.size() <= 200)) &&
+        (!('recommendedBookAuthor' in data) || (data.recommendedBookAuthor is string && data.recommendedBookAuthor.size() <= 140)) &&
+        (!('recommendedBookCover' in data) || (data.recommendedBookCover is string && data.recommendedBookCover.size() <= 500)) &&
+        (!('hasFlexCard' in data) || data.hasFlexCard is bool) &&
+        (!('flexTierTitle' in data) || (data.flexTierTitle is string && data.flexTierTitle.size() <= 60)) &&
+        (!('flexXp' in data) || (data.flexXp is int && data.flexXp >= 0 && data.flexXp <= 10000000)) &&
+        (!('flexBooksCount' in data) || (data.flexBooksCount is int && data.flexBooksCount >= 0 && data.flexBooksCount <= 10000)) &&
+        (!('flexPagesRead' in data) || (data.flexPagesRead is int && data.flexPagesRead >= 0 && data.flexPagesRead <= 10000000)) &&
+        (!('flexFavBookTitle' in data) || (data.flexFavBookTitle is string && data.flexFavBookTitle.size() <= 200)) &&
+        (!('flexFavBookAuthor' in data) || (data.flexFavBookAuthor is string && data.flexFavBookAuthor.size() <= 140)) &&
+        (!('flexFavBookCover' in data) || (data.flexFavBookCover is string && data.flexFavBookCover.size() <= 500)) &&
+        (!('flexFavBookQuote' in data) || (data.flexFavBookQuote is string && data.flexFavBookQuote.size() <= 500)) &&
+        data.reactionsCount is int && data.reactionsCount >= 0 && data.reactionsCount <= 1000000 &&
+        (!('reactions' in data) || isValidReactionsMap(data.reactions)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPresence(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'countryTag', 'channel', 'typingChannel', 'typingUntilMs', 'lastActiveAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'countryTag', 'countryFlag', 'readerLevel', 'channel', 'typingChannel', 'typingUntilMs', 'lastActiveAt']) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.countryTag is string && data.countryTag.size() >= 2 && data.countryTag.size() <= 40 &&
+        (!('countryFlag' in data) || (data.countryFlag is string && data.countryFlag.size() <= 16)) &&
+        (!('readerLevel' in data) || (data.readerLevel is string && data.readerLevel.size() <= 50)) &&
+        data.channel in ['global-lounge', 'sci-fi-fantasy', 'thriller-club', 'classics-and-quotes'] &&
+        data.typingChannel is string && data.typingChannel.size() <= 40 &&
+        data.typingUntilMs is int && data.typingUntilMs >= 0 &&
+        data.lastActiveAt is timestamp;
+    }
+
+    // 1. Users (Public-safe profile & stats)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && (isOwner(userId) || isAdmin()) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'countryTag', 'favoriteGenre',
+          'xp', 'pagesTurned', 'pagesRead', 'booksOwnedCount', 'readingCapacity',
+          'favoriteBookId', 'favoriteBookTitle', 'favoriteBookAuthor', 'favoriteBookCover', 'favoriteBookQuote',
+          'updatedAt'
+        ]);
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && docId == 'info' && isOwner(userId) &&
+          isValidPrivateInfo(incoming(), userId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && docId == 'info' && (isOwner(userId) || isAdmin()) &&
+          isValidPrivateInfo(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'shippingAddress', 'phone', 'updatedAt']);
+      }
+    }
+
+    // 2. Role Registries (Admin & Staff)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isAdmin() &&
+        isValidRoleDoc(incoming(), userId, 'admin') &&
+        incoming().createdAt == request.time;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /staff/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isAdmin() &&
+        isValidRoleDoc(incoming(), userId, 'staff') &&
+        incoming().createdAt == request.time;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 3. Catalog Books
+    match /catalog_books/{bookId} {
+      allow get: if isValidId(bookId);
+      allow list: if true;
+      allow create: if isValidId(bookId) && isAdmin() &&
+        isValidCatalogBook(incoming(), bookId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(bookId) && isValidCatalogBook(incoming(), bookId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isStaff() && incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt'])) ||
+          (isSignedIn() && incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'salesCount', 'updatedAt']) &&
+            incoming().salesCount >= existing().salesCount &&
+            incoming().salesCount <= existing().salesCount + 20 &&
+            incoming().stock <= existing().stock &&
+            incoming().stock >= existing().stock - 20)
+        );
+      allow delete: if isValidId(bookId) && isAdmin();
+    }
+
+    // 4. Shelf Items
+    match /shelf_items/{itemId} {
+      allow get: if isValidId(itemId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(itemId) && isSignedIn() &&
+        incoming().userId == request.auth.uid &&
+        isValidShelfItem(incoming(), itemId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId) && isSignedIn() &&
+        existing().userId == request.auth.uid &&
+        incoming().userId == existing().userId &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isValidShelfItem(incoming(), itemId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'isPreOwned', 'rating', 'personalQuote', 'currentPage', 'totalPages', 'bookmarks', 'rentalExpiresAt', 'updatedAt'
+        ]);
+      allow delete: if isValidId(itemId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // 5. Orders & Rentals
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (
+        existing().userId == request.auth.uid || isStaff()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid || isStaff()
+      );
+      allow create: if isValidId(orderId) && isSignedIn() &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'Ordered' &&
+        incoming().repurchased == false &&
+        isValidOrder(incoming(), orderId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId) && isSignedIn() &&
+        isValidOrder(incoming(), orderId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isStaff() && existing().status != 'Delivered' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (existing().userId == request.auth.uid && existing().orderType == 'rental' &&
+            existing().repurchased == false &&
+            incoming().orderType == 'purchase' && incoming().repurchased == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['orderType', 'repurchased', 'totalAmount', 'updatedAt']))
+        );
+    }
+
+    // 6. Missing Book Requests
+    match /missing_requests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(requestId) && isSignedIn() &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        isValidMissingRequest(incoming(), requestId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId) && isAdmin() &&
+        isValidMissingRequest(incoming(), requestId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    // 7. Community Messages
+    match /community_messages/{messageId} {
+      allow get: if isValidId(messageId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.channel in ['global-lounge', 'sci-fi-fantasy', 'thriller-club', 'classics-and-quotes'];
+      allow create: if isValidId(messageId) && isSignedIn() &&
+        incoming().userId == request.auth.uid &&
+        incoming().reactionsCount == 0 &&
+        isValidCommunityMessage(incoming(), messageId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(messageId) && isSignedIn() &&
+        isValidCommunityMessage(incoming(), messageId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (incoming().reactionsCount >= existing().reactionsCount - 1 &&
+            incoming().reactionsCount <= existing().reactionsCount + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['reactionsCount', 'reactions', 'updatedAt']))
+        );
+      allow delete: if isValidId(messageId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // 8. Community Presence & Typing Indicators
+    match /community_presence/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.channel in ['global-lounge', 'sci-fi-fantasy', 'thriller-club', 'classics-and-quotes'];
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        isValidPresence(incoming(), userId) &&
+        incoming().lastActiveAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId) &&
+        isValidPresence(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().lastActiveAt == request.time;
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+  }
+}
